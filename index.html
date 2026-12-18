@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUSE: PRAPREMIERA - Oficjalna Tabela Wyników LIVE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        fuse: {
+                            bg: '#0A0A0C',
+                            card: '#141418',
+                            surface: '#1A1A20',
+                            border: '#2C2C34',
+                            red: '#E11D2A',
+                            redHover: '#C41420',
+                            white: '#FFFFFF',
+                            muted: '#9CA3AF',
+                        }
+                    },
+                    animation: {
+                        'glow': 'glow 2.5s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 6px rgba(225, 29, 42, 0.25)' },
+                            '100%': { boxShadow: '0 0 22px rgba(225, 29, 42, 0.65)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0A0C;
+            background-image:
+                radial-gradient(circle at 12% 6%, rgba(225, 29, 42, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(225, 29, 42, 0.08) 0%, transparent 36%),
+                radial-gradient(circle at 50% 90%, rgba(255, 255, 255, 0.03) 0%, transparent 45%);
+            background-attachment: fixed;
+            color: #FFFFFF;
+        }
+        .leaderboard-row {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0A0A0C; }
+        ::-webkit-scrollbar-thumb { background: #2C2C34; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #E11D2A; }
+        .rank-1 {
+            background: linear-gradient(90deg, rgba(225, 29, 42, 0.22) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(20, 20, 24, 0.95) 75%);
+            border-left: 4px solid #E11D2A;
+        }
+        .rank-2 {
+            background: linear-gradient(90deg, rgba(212, 212, 216, 0.14) 0%, rgba(20, 20, 24, 0.94) 65%);
+            border-left: 4px solid #D4D4D8;
+        }
+        .rank-3 {
+            background: linear-gradient(90deg, rgba(185, 28, 28, 0.14) 0%, rgba(20, 20, 24, 0.94) 65%);
+            border-left: 4px solid #991B1B;
+        }
+        .rank-other {
+            background: rgba(20, 20, 24, 0.88);
+            border-left: 4px solid transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-fuse-red selection:text-white">
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 z-[90] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-fuse-card border border-fuse-red/70 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <i class="fa-solid fa-circle-check text-fuse-red text-lg"></i>
+            <span id="toast-message" class="font-medium text-sm">Zapisano zmiany</span>
+        </div>
+    </div>
+
+    <!-- GŁÓWNY KONTENER -->
+    <div class="flex-grow container mx-auto px-3 sm:px-6 lg:px-8 py-5 max-w-[1440px]">
+
+        <!-- NAGŁÓWEK -->
+        <header class="flex flex-col xl:flex-row xl:items-center justify-between gap-5 pb-5 mb-5 border-b border-fuse-border">
+            <div>
+                <div class="flex flex-wrap items-center gap-2.5 mb-2.5">
+                    <span class="relative inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuse-red/20 border border-fuse-red/50 text-white text-xs font-bold tracking-widest uppercase">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-fuse-red opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-fuse-red"></span>
+                        </span>
+                        LIVE
+                    </span>
+                    <span id="live-clock" class="font-display text-lg font-bold text-white tracking-wider bg-fuse-card px-3 py-0.5 rounded-lg border border-fuse-border">
+                        00:00:00
+                    </span>
+                    <span class="text-xs text-fuse-muted font-medium hidden sm:inline">
+                        <i class="fa-solid fa-location-dot text-fuse-red mr-1"></i>19–20 grudnia 2026 &bull; Active Flow ARENA &bull; Gdynia, ul. Pucka 28
+                    </span>
+                    <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-fuse-card border border-fuse-border text-[11px] font-bold text-zinc-400">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <span id="sync-text">Lokalnie</span>
+                    </span>
+                    <span id="rtdb-room-pill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuse-surface border border-fuse-border text-[10px] font-mono text-zinc-300">
+                        room: fuse-prapremiera
+                    </span>
+                </div>
+                <p class="text-xs text-fuse-muted mt-1 sm:hidden">19–20.12.2026 &bull; Active Flow ARENA &bull; Gdynia, ul. Pucka 28</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="autorotate-btn" type="button" class="px-4 py-2.5 rounded-xl bg-fuse-card hover:bg-fuse-surface border border-fuse-border text-zinc-200 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-rotate text-fuse-red"></i>
+                    <span>Auto-rotacja: <strong id="autorotate-status" class="text-zinc-400">WYŁ</strong></span>
+                </button>
+                <button id="tv-mode-btn" type="button" class="px-4 py-2.5 rounded-xl bg-fuse-card hover:bg-fuse-surface border border-fuse-border text-white font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer" title="Kopiuj link dla telewizora (?view=tv)">
+                    <i class="fa-solid fa-tv text-fuse-red"></i>
+                    <span class="hidden sm:inline">Kopiuj link TV</span>
+                </button>
+                <button id="fullscreen-btn" type="button" class="px-4 py-2.5 rounded-xl bg-fuse-card hover:bg-fuse-surface border border-fuse-border text-white font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-expand text-fuse-red"></i>
+                    <span class="hidden sm:inline">Pełny ekran</span>
+                </button>
+                <button id="open-admin-btn" type="button" class="px-5 py-2.5 rounded-xl bg-fuse-red hover:bg-fuse-redHover text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer animate-glow">
+                    <i class="fa-solid fa-sliders"></i>
+                    Panel sędziego / Edycja
+                </button>
+            </div>
+        </header>
+
+        <!-- ZAKŁADKI WIDOKU + DZIEŃ -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5 border-b border-fuse-border pb-3">
+            <div class="flex flex-wrap items-center gap-2" id="view-tabs">
+                <button type="button" data-tab="general" class="vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-red text-white shadow-lg shadow-red-900/40">
+                    <i class="fa-solid fa-trophy mr-1.5"></i> Tabela LIVE
+                </button>
+                <button type="button" data-tab="schedule" class="vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-card border border-fuse-border text-zinc-300 hover:text-white">
+                    <i class="fa-solid fa-calendar-days mr-1.5 text-fuse-red"></i> Harmonogram i Listy Startowe
+                </button>
+                <button type="button" data-tab="core" class="vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-card border border-fuse-border text-zinc-300 hover:text-white">
+                    <i class="fa-solid fa-bolt mr-1.5 text-fuse-red"></i> Etap 1: CORE
+                </button>
+                <button type="button" data-tab="games" class="vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-card border border-fuse-border text-zinc-300 hover:text-white">
+                    <i class="fa-solid fa-stopwatch mr-1.5 text-zinc-200"></i> Etap 2: GAMES
+                </button>
+                <button type="button" data-tab="rules" class="vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-card border border-fuse-border text-zinc-300 hover:text-white">
+                    <i class="fa-solid fa-book-open mr-1.5 text-fuse-red"></i> Regulamin / Parametry & Kary
+                </button>
+            </div>
+
+            <div class="inline-flex rounded-xl bg-fuse-card p-1 border border-fuse-border shrink-0" id="day-filters">
+                <button type="button" data-day="all" class="day-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-red text-white">Wszystkie dni</button>
+                <button type="button" data-day="sobota" class="day-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white">Sobota 19.12</button>
+                <button type="button" data-day="niedziela" class="day-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white">Niedziela 20.12</button>
+            </div>
+        </div>
+
+        <!-- FILTRY -->
+        <div id="filters-bar" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 bg-fuse-card/70 p-3.5 rounded-2xl border border-fuse-border">
+            <div class="flex flex-wrap items-center gap-1.5" id="age-filters"></div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="inline-flex rounded-xl bg-fuse-bg p-1 border border-fuse-border shrink-0" id="gender-filters">
+                    <button type="button" data-gender="ALL" class="g-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer bg-white text-fuse-bg">Wszystkie</button>
+                    <button type="button" data-gender="K/Dz" class="g-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white">K / Dz</button>
+                    <button type="button" data-gender="M/Ch" class="g-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-zinc-400 hover:text-white">M / Ch</button>
+                </div>
+
+                <div class="relative flex-grow sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+                    <input type="text" id="search-input" placeholder="Szukaj (imię, nazwisko, godz.)..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl bg-fuse-bg border border-fuse-border text-white placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:border-fuse-red">
+                </div>
+            </div>
+        </div>
+
+        <!-- HARMONOGRAM I LISTY STARTOWE -->
+        <section id="schedule-container" class="hidden space-y-6"></section>
+
+        <!-- TABELA LIVE -->
+        <main id="leaderboard-container" class="bg-fuse-card/85 backdrop-blur-md rounded-2xl border border-fuse-border overflow-hidden shadow-2xl">
+            <div class="px-5 py-3 bg-fuse-surface border-b border-fuse-border flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs uppercase tracking-widest text-zinc-400 font-bold">Aktywna kategoria:</span>
+                    <span id="active-cat-label" class="font-display text-xl font-extrabold text-white tracking-wide"></span>
+                </div>
+                <div id="active-view-subtitle" class="text-xs text-zinc-400">
+                    Start od <strong class="text-white">0 pkt</strong> &bull; Suma: CORE (max 300) + GAMES (max 200) = <strong class="text-fuse-red">max 500 pkt</strong>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead id="table-head"></thead>
+                    <tbody id="table-body" class="divide-y divide-fuse-border/70"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden py-16 text-center">
+                <i class="fa-solid fa-ranking-star text-zinc-700 text-5xl mb-3"></i>
+                <p class="text-zinc-400 font-medium">Brak zawodników spełniających kryteria filtrowania.</p>
+                <button type="button" id="empty-open-admin" class="mt-3 px-4 py-2 rounded-lg bg-fuse-red/20 border border-fuse-red/50 text-white text-xs font-bold hover:bg-fuse-red transition-colors cursor-pointer">
+                    + Dodaj zawodnika w Panelu Sędziego
+                </button>
+            </div>
+        </main>
+
+        <!-- REGULAMIN / PARAMETRY & KARY -->
+        <section id="rules-container" class="hidden space-y-6">
+            <div class="bg-fuse-card/90 rounded-2xl border border-fuse-border p-5 sm:p-6 shadow-2xl">
+                <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase text-white mb-1 flex items-center gap-2.5">
+                    <i class="fa-solid fa-dumbbell text-fuse-red"></i> Parametry Etapu 1: CORE (FUSE 01–03)
+                </h2>
+                <p class="text-xs text-zinc-400 mb-4">Wszystkie bloki trwają po 3 minuty. Brak wpisanych wyników = 0 pkt. Punktacja każdego bloku: 100 pkt za najlepszy wynik, każdy kolejny różny -3 pkt (min. 1 pkt), remisy równe.</p>
+                <div class="overflow-x-auto rounded-xl border border-fuse-border">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-fuse-surface text-zinc-300 uppercase text-[11px] tracking-wider font-bold">
+                            <tr>
+                                <th class="p-3 border-b border-fuse-border">Kategoria</th>
+                                <th class="p-3 border-b border-fuse-border">Ski Erg (FUSE 01)</th>
+                                <th class="p-3 border-b border-fuse-border">Slam Ball Carry</th>
+                                <th class="p-3 border-b border-fuse-border">Row Erg (FUSE 02)</th>
+                                <th class="p-3 border-b border-fuse-border">Sled Push</th>
+                                <th class="p-3 border-b border-fuse-border">Farmer Carry (FUSE 03)</th>
+                                <th class="p-3 border-b border-fuse-border">Skrzynia</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-fuse-border/70 text-zinc-200">
+                            <tr><td class="p-3 font-bold text-white">7–8 lat</td><td class="p-3">Max m (3 min)</td><td class="p-3">2 kg / pełne m</td><td class="p-3">Max m (3 min)</td><td class="p-3">Bez obc. / pełne m</td><td class="p-3">2 × 2 kg (100 m)</td><td class="p-3">30 cm (powt.)</td></tr>
+                            <tr><td class="p-3 font-bold text-white">9–10 lat</td><td class="p-3">Max m (3 min)</td><td class="p-3">4 kg / pełne m</td><td class="p-3">Max m (3 min)</td><td class="p-3">10 kg / pełne m</td><td class="p-3">2 × 4 kg (100 m)</td><td class="p-3">40 cm (powt.)</td></tr>
+                            <tr><td class="p-3 font-bold text-white">11–12 lat</td><td class="p-3">Max m (3 min)</td><td class="p-3">6 kg / pełne m</td><td class="p-3">Max m (3 min)</td><td class="p-3">20 kg / pełne m</td><td class="p-3">2 × 6 kg (100 m)</td><td class="p-3">50 cm (powt.)</td></tr>
+                            <tr><td class="p-3 font-bold text-white">13–14 lat</td><td class="p-3">Max m (3 min)</td><td class="p-3">8 kg / pełne m</td><td class="p-3">Max m (3 min)</td><td class="p-3">30 kg / pełne m</td><td class="p-3">2 × 8 kg (100 m)</td><td class="p-3">60 cm (powt.)</td></tr>
+                            <tr><td class="p-3 font-bold text-white">15–17 lat</td><td class="p-3">Max m (3 min)</td><td class="p-3">10 kg K / 12 kg M</td><td class="p-3">Max m (3 min)</td><td class="p-3">40 kg K / 60 kg M</td><td class="p-3">2 × 12 K / 16 M (100 m)</td><td class="p-3">60 cm (powt.)</td></tr>
+                            <tr><td class="p-3 font-bold text-fuse-red">18+</td><td class="p-3">Max m (3 min)</td><td class="p-3">12 kg K / 16 kg M</td><td class="p-3">Max m (3 min)</td><td class="p-3">60 kg K / 80 kg M</td><td class="p-3">2 × 16 K / 24 M (100 m)</td><td class="p-3">60 cm (powt.)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-fuse-card/90 rounded-2xl border border-fuse-border p-5 sm:p-6 shadow-2xl">
+                <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase text-white mb-1 flex items-center gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-fuse-red"></i> Kary czasowe Etapu 2: GAMES (Tor 16 stacji)
+                </h2>
+                <p class="text-xs text-zinc-400 mb-4">Brak ukończonego czasu = 0 pkt GAMES. Najszybszy czas łączny = 200 pkt, każde kolejne miejsce -7 pkt (min. 1 pkt). DNF nie jest klasyfikowany w generalce.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-fuse-bg/90 border border-fuse-border rounded-xl p-4">
+                        <div class="font-display text-xl font-bold text-zinc-200 mb-2">+30 SEKUND</div>
+                        <ul class="text-xs text-zinc-300 space-y-1.5">
+                            <li>&bull; 04 Monkey Bar</li>
+                            <li>&bull; 05 High Board</li>
+                            <li>&bull; 06 Wariat / Anchors (7–8 lat)</li>
+                        </ul>
+                    </div>
+                    <div class="bg-fuse-bg/90 border border-fuse-red/50 rounded-xl p-4">
+                        <div class="font-display text-xl font-bold text-fuse-red mb-2">+60 SEKUND</div>
+                        <ul class="text-xs text-zinc-300 space-y-1.5">
+                            <li>&bull; 08 Rope Climb, 09 Triceps Bar, 10 Balance</li>
+                            <li>&bull; 11 Hexline / Wheels, 12 Spiral Rings</li>
+                            <li>&bull; 13 Multi Rig, 14 Death Grip</li>
+                        </ul>
+                    </div>
+                    <div class="bg-fuse-bg/90 border border-white/25 rounded-xl p-4">
+                        <div class="font-display text-xl font-bold text-white mb-2">16 JOKER & DNF</div>
+                        <p class="text-xs text-zinc-300 leading-relaxed">
+                            Stacja Joker pozwala na dodatkową karę czasową (w sekundach). Zaznaczenie <strong>DNF</strong> wyklucza zawodnika z klasyfikacji GAMES i generalnej.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- STOPKA: ORGANIZATORZY + SPONSORZY -->
+    <footer class="mt-10 border-t border-fuse-border bg-[#060608]/95 py-6">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-[1440px]">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="text-center md:text-left shrink-0">
+                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">Organizatorzy</div>
+                    <div class="font-display text-xl font-bold text-white tracking-wide">Active Flow ARENA &bull; KS Active Flow</div>
+                    <div class="text-xs text-zinc-400">ul. Pucka 28, Gdynia &bull; 19–20 grudnia 2026</div>
+                </div>
+                <div class="flex-grow w-full">
+                    <div class="text-center md:text-right mb-2">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Partnerzy i Sponsorzy</span>
+                    </div>
+                    <div id="sponsors-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-center"></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- OVERLAY I PANEL SĘDZIEGO (DRAWER) -->
+    <div id="admin-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] hidden opacity-0 transition-opacity duration-300"></div>
+    <aside id="admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title"
+        class="fixed top-0 right-0 h-full w-full max-w-2xl bg-[#0E0E12] border-l border-fuse-border z-[80] transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="p-4 sm:p-5 border-b border-fuse-border bg-fuse-card flex items-center justify-between">
+            <div>
+                <h2 id="admin-title" class="font-display text-2xl font-bold text-white uppercase flex items-center gap-2">
+                    <i class="fa-solid fa-gavel text-fuse-red"></i> Panel Sędziego
+                </h2>
+                <p class="text-[11px] text-zinc-400">Natychmiastowy zapis w localStorage (fuse_prapremiera_v3_zero)</p>
+            </div>
+            <button id="close-admin-btn" type="button" class="w-10 h-10 rounded-xl bg-fuse-surface hover:bg-fuse-red/20 hover:text-fuse-red text-zinc-300 flex items-center justify-center cursor-pointer" aria-label="Zamknij panel">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- 4 ZAKŁADKI PANELU -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-fuse-border bg-fuse-bg text-[11px] font-bold uppercase tracking-wider" id="admin-tabs">
+            <button type="button" data-atab="athletes" class="atab-btn py-3 px-2 border-b-2 border-fuse-red text-white cursor-pointer">Zawodnicy</button>
+            <button type="button" data-atab="core" class="atab-btn py-3 px-2 border-b-2 border-transparent text-zinc-400 hover:text-white cursor-pointer">Wyniki CORE</button>
+            <button type="button" data-atab="games" class="atab-btn py-3 px-2 border-b-2 border-transparent text-zinc-400 hover:text-white cursor-pointer">Wyniki GAMES</button>
+            <button type="button" data-atab="data" class="atab-btn py-3 px-2 border-b-2 border-transparent text-zinc-400 hover:text-white cursor-pointer">Ustawienia / Sponsorzy</button>
+        </div>
+
+        <div class="flex-grow overflow-y-auto p-4 sm:p-5 space-y-5">
+            <!-- ZAKŁADKA 1: ZAWODNICY -->
+            <div id="acontent-athletes" class="space-y-5">
+                <form id="athlete-form" class="bg-fuse-card p-4 rounded-xl border border-fuse-border space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 id="athlete-form-title" class="text-xs font-bold uppercase text-fuse-orange tracking-wider">Dodaj nowego zawodnika</h3>
+                        <button type="button" id="reset-athlete-form-btn" class="text-xs text-slate-400 hover:text-white cursor-pointer">Wyczyść</button>
+                    </div>
+                    <input type="hidden" id="f-id">
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Imię i nazwisko</label>
+                            <input type="text" id="f-name" required placeholder="Jan Kowalski" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-fuse-border text-white text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Dzień</label>
+                            <select id="f-day" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-fuse-border text-white text-sm">
+                                <option value="sobota">Sobota 19.12</option>
+                                <option value="niedziela">Niedziela 20.12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Kategoria</label>
+                            <select id="f-age" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-fuse-border text-white text-sm">
+                                <option value="7–8 lat">7–8 lat</option>
+                                <option value="9–10 lat">9–10 lat</option>
+                                <option value="11–12 lat">11–12 lat</option>
+                                <option value="13–14 lat">13–14 lat</option>
+                                <option value="15–17 lat">15–17 lat</option>
+                                <option value="18+" selected>18+</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Płeć</label>
+                            <select id="f-gender" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-fuse-border text-white text-sm">
+                                <option value="K/Dz">K / Dz</option>
+                                <option value="M/Ch">M / Ch</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Start CORE</label>
+                            <input type="text" id="f-core-time" placeholder="09:00" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Tor CORE</label>
+                            <input type="text" id="f-core-lane" placeholder="Tor 1" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Start GAMES</label>
+                            <input type="text" id="f-games-time" placeholder="10:30" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-fuse-border text-white text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-fuse-orange hover:bg-orange-600 text-white font-bold text-sm cursor-pointer">
+                        Zapisz zawodnika
+                    </button>
+                </form>
+
+                <div class="space-y-2">
+                    <input type="text" id="admin-search" placeholder="Filtruj listę zawodników..." class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-fuse-border text-white text-xs">
+                    <div id="admin-athletes-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 2: WYNIKI CORE -->
+            <div id="acontent-core" class="hidden space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase text-zinc-400 mb-1">Wybierz zawodnika</label>
+                    <select id="core-athlete-select" class="w-full px-3 py-2.5 rounded-xl bg-fuse-bg border border-fuse-border text-white text-sm"></select>
+                </div>
+                <div id="core-form-fields" class="bg-fuse-card p-4 rounded-xl border border-fuse-border space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 01: Ski Erg (m)</label>
+                            <input type="number" id="c-ski" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 01: Slam Ball Carry (m)</label>
+                            <input type="number" id="c-slam" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 02: Row Erg (m)</label>
+                            <input type="number" id="c-row" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 02: Sled Push (m)</label>
+                            <input type="number" id="c-sled" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 03: Farmer Carry (m)</label>
+                            <input type="number" id="c-farmer" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-fuse-red mb-1">FUSE 03: Przejście przez skrzynię (powt.)</label>
+                            <input type="number" id="c-box" min="0" placeholder="brak wyniku" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" id="save-core-btn" class="flex-1 py-2.5 rounded-xl bg-fuse-red hover:bg-fuse-redHover text-white font-bold text-sm cursor-pointer">Zapisz wyniki CORE</button>
+                        <button type="button" id="clear-core-btn" class="px-4 py-2.5 rounded-xl bg-fuse-surface hover:bg-zinc-700 text-zinc-200 font-bold text-sm cursor-pointer">Wyczyść CORE</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 3: WYNIKI GAMES -->
+            <div id="acontent-games" class="hidden space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase text-zinc-400 mb-1">Wybierz zawodnika</label>
+                    <select id="games-athlete-select" class="w-full px-3 py-2.5 rounded-xl bg-fuse-bg border border-fuse-border text-white text-sm"></select>
+                </div>
+                <div class="bg-fuse-card p-4 rounded-xl border border-fuse-border space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase text-white">Czas i kary GAMES</span>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-fuse-red cursor-pointer">
+                            <input type="checkbox" id="g-dnf" class="rounded bg-fuse-bg border-fuse-red"> DNF
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] uppercase text-zinc-400 mb-1">Czas bazowy (MM:SS)</label>
+                            <input type="text" id="g-time" placeholder="np. 08:45 (puste = brak)" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-zinc-400 mb-1">16 Joker — kara (sek.)</label>
+                            <input type="number" id="g-joker" min="0" value="0" class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-zinc-200 font-bold mb-1.5">Kary +30 sekund:</div>
+                        <div id="g-p30-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-fuse-red font-bold mb-1.5">Kary +60 sekund:</div>
+                        <div id="g-p60-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300"></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" id="save-games-btn" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-fuse-bg font-bold text-sm cursor-pointer">Zapisz wyniki GAMES</button>
+                        <button type="button" id="clear-games-btn" class="px-4 py-2.5 rounded-xl bg-fuse-surface hover:bg-zinc-700 text-zinc-200 font-bold text-sm cursor-pointer">Wyczyść GAMES</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 4: USTAWIENIA / SPONSORZY / JSON -->
+            <div id="acontent-data" class="hidden space-y-5">
+                <div class="bg-fuse-card p-4 rounded-xl border border-fuse-border space-y-3">
+                    <h3 class="text-xs font-bold uppercase text-white tracking-wider">Logo wydarzenia FUSE (własny plik lub domyślne SVG)</h3>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <label class="px-3.5 py-2 rounded-lg bg-fuse-red hover:bg-fuse-redHover text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-image mr-1"></i> Wgraj logo (PNG/JPG/SVG)
+                            <input type="file" id="upload-logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden">
+                        </label>
+                        <button type="button" id="reset-logo-btn" class="px-3.5 py-2 rounded-lg bg-fuse-surface hover:bg-zinc-700 border border-fuse-border text-zinc-200 text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Przywróć domyślne logo
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-zinc-400">Wgrane logo zapisuje się lokalnie w przeglądarce (`localStorage`) i pojawia się w nagłówku oraz w trybie pełnoekranowym.</p>
+                </div>
+
+                <!-- FIREBASE REALTIME DATABASE SYNC -->
+                <div class="bg-fuse-card p-4 rounded-xl border border-fuse-red/50 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-bold uppercase text-fuse-red tracking-wider">
+                            <i class="fa-solid fa-cloud-bolt mr-1"></i> Synchronizacja Firebase Realtime DB
+                        </h3>
+                        <span id="rtdb-status-label" class="text-[10px] font-mono px-2 py-0.5 rounded bg-fuse-bg border border-fuse-border text-zinc-300">
+                            Gotowe
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 break-all font-mono bg-fuse-bg px-3 py-2 rounded-lg border border-fuse-border">
+                        https://fuse-prapremiera-default-rtdb.europe-west1.firebasedatabase.app/
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] uppercase text-zinc-400 mb-1">Klucz pokoju / wydarzenia</label>
+                            <input type="text" id="rtdb-room-input" value="fuse-prapremiera" placeholder="fuse-prapremiera"
+                                class="w-full px-3 py-2 rounded-lg bg-fuse-bg border border-fuse-border text-white text-xs font-mono">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="button" id="rtdb-apply-room-btn" class="w-full py-2 px-3 rounded-lg bg-fuse-surface hover:bg-zinc-700 border border-fuse-border text-white text-xs font-bold cursor-pointer">
+                                Połącz pokój
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="rtdb-push-btn" class="flex-1 py-2 px-3 rounded-lg bg-fuse-red hover:bg-fuse-redHover text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Wyślij stan (PUSH)
+                        </button>
+                        <button type="button" id="rtdb-pull-btn" class="flex-1 py-2 px-3 rounded-lg bg-white/10 hover:bg-white hover:text-fuse-bg border border-white/25 text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Pobierz stan (PULL)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-fuse-card p-4 rounded-xl border border-fuse-border space-y-3">
+                    <h3 class="text-xs font-bold uppercase text-fuse-red tracking-wider">Partnerzy i Sponsorzy (URL lub plik logo)</h3>
+                    <div id="admin-sponsors-list" class="space-y-3"></div>
+                    <button type="button" id="add-sponsor-btn" class="w-full py-2.5 rounded-xl bg-fuse-surface hover:bg-zinc-700 border border-fuse-border text-white font-bold text-xs uppercase cursor-pointer">
+                        + Dodaj slot na logo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.__FUSE_CLOUD__ = {
+            initializeApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            getFirestore,
+            doc,
+            onSnapshot,
+            setDoc
+        };
+        window.dispatchEvent(new Event('fuse-cloud-ready'));
+    </script>
+
+    <script>
+        (() => {
+            'use strict';
+
+            const STORAGE_KEY = 'fuse_prapremiera_v3_zero';
+            const RTDB_BASE_URL = 'https://fuse-prapremiera-default-rtdb.europe-west1.firebasedatabase.app';
+            const AGE_CATEGORIES = ['7–8 lat', '9–10 lat', '11–12 lat', '13–14 lat', '15–17 lat', '18+'];
+            const URL_PARAMS = new URLSearchParams(window.location.search);
+            const IS_TV_MODE = URL_PARAMS.get('view') === 'tv';
+            const SYNC_CHANNEL = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fuse_prapremiera_live') : null;
+
+            let cloudDb = null;
+            let cloudDocRef = null;
+            let cloudUser = null;
+            let isApplyingRemote = false;
+
+            // Realtime Database REST streaming + polling state
+            let rtdbRoom = (URL_PARAMS.get('room') || 'fuse-prapremiera').replace(/[^a-zA-Z0-9_-]/g, '') || 'fuse-prapremiera';
+            let rtdbEventSource = null;
+            let rtdbPollTimer = null;
+            let rtdbLastUpdatedAt = 0;
+            let rtdbPushTimer = null;
+
+            function getRtdbNodeUrl(suffix = '') {
+                const cleanSuffix = suffix ? `/${suffix.replace(/^\/+/, '')}` : '';
+                return `${RTDB_BASE_URL}/events/${encodeURIComponent(rtdbRoom)}${cleanSuffix}.json`;
+            }
+
+            function updateRoomUi() {
+                const pill = document.getElementById('rtdb-room-pill');
+                if (pill) pill.textContent = `room: ${rtdbRoom}`;
+                const inp = document.getElementById('rtdb-room-input');
+                if (inp && document.activeElement !== inp) inp.value = rtdbRoom;
+            }
+
+            function setSyncStatus(status, label) {
+                const dot = document.getElementById('sync-dot');
+                const text = document.getElementById('sync-text');
+                const rtdbLabel = document.getElementById('rtdb-status-label');
+                if (text) text.textContent = label;
+                if (rtdbLabel) rtdbLabel.textContent = label;
+                if (dot) {
+                    dot.className = 'w-2 h-2 rounded-full ' + (
+                        status === 'live' ? 'bg-emerald-400 animate-pulse' :
+                        status === 'saving' ? 'bg-amber-400' :
+                        'bg-zinc-500'
+                    );
+                }
+            }
+
+            function applyRemotePayload(data, sourceLabel = 'LIVE Sync') {
+                if (!data || typeof data !== 'object') return;
+                const incomingTs = Number(data.updatedAt || 0);
+                if (incomingTs && incomingTs <= rtdbLastUpdatedAt) return;
+
+                try {
+                    isApplyingRemote = true;
+                    if (Array.isArray(data.athletes)) {
+                        state.athletes = data.athletes;
+                    } else if (typeof data.athletesJson === 'string') {
+                        state.athletes = JSON.parse(data.athletesJson);
+                    }
+                    if (Array.isArray(data.sponsors)) {
+                        state.sponsors = data.sponsors;
+                    } else if (typeof data.sponsorsJson === 'string') {
+                        state.sponsors = JSON.parse(data.sponsorsJson);
+                    }
+                    if (typeof data.customLogo === 'string') {
+                        state.customLogo = data.customLogo;
+                    }
+                    rtdbLastUpdatedAt = incomingTs || Date.now();
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        athletes: state.athletes,
+                        sponsors: state.sponsors,
+                        customLogo: state.customLogo,
+                        updatedAt: rtdbLastUpdatedAt
+                    }));
+
+                    renderBrandLogo();
+                    renderSponsorsFooter();
+                    syncAdminUI();
+                    renderAll();
+                    setSyncStatus('live', sourceLabel);
+                } catch (err) {
+                    console.error('Błąd stosowania danych zdalnych:', err);
+                } finally {
+                    isApplyingRemote = false;
+                }
+            }
+
+            async function pushStateToRtdb(manual = false) {
+                if (IS_TV_MODE) return;
+                const payload = {
+                    athletes: state.athletes,
+                    sponsors: state.sponsors,
+                    customLogo: state.customLogo || '',
+                    updatedAt: Date.now(),
+                    room: rtdbRoom
+                };
+                rtdbLastUpdatedAt = payload.updatedAt;
+                setSyncStatus('saving', 'Synchronizowanie...');
+                try {
+                    const res = await fetch(getRtdbNodeUrl(), {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    setSyncStatus('live', 'LIVE Sync');
+                    if (manual) showToast(`Wysłano stan do Firebase (${rtdbRoom})`);
+                } catch (err) {
+                    console.warn('RTDB PUSH nieudany (offline cache aktywny):', err);
+                    setSyncStatus('offline', 'Offline cache');
+                    if (manual) showToast('Brak połączenia z Firebase — zapisano lokalnie');
+                }
+            }
+
+            function scheduleRtdbPush() {
+                if (IS_TV_MODE || isApplyingRemote) return;
+                clearTimeout(rtdbPushTimer);
+                rtdbPushTimer = setTimeout(() => {
+                    pushStateToRtdb(false);
+                }, 250);
+            }
+
+            async function pullStateFromRtdb(manual = false) {
+                setSyncStatus('saving', 'Pobieranie...');
+                try {
+                    const res = await fetch(getRtdbNodeUrl(), { cache: 'no-store' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    if (data) {
+                        const incomingTs = Number(data.updatedAt || 0);
+                        if (manual || incomingTs > rtdbLastUpdatedAt) {
+                            rtdbLastUpdatedAt = 0;
+                            applyRemotePayload(data, 'LIVE Sync');
+                            if (manual) showToast(`Pobrano stan z Firebase (${rtdbRoom})`);
+                        } else {
+                            setSyncStatus('live', 'LIVE Sync');
+                        }
+                    } else {
+                        setSyncStatus('live', 'LIVE Sync (pusty)');
+                        if (manual) showToast('Pokój w Firebase jest jeszcze pusty');
+                    }
+                } catch (err) {
+                    console.warn('RTDB PULL nieudany:', err);
+                    setSyncStatus('offline', 'Offline cache');
+                    if (manual) showToast('Nie udało się pobrać stanu z Firebase');
+                }
+            }
+
+            function startRtdbSync() {
+                updateRoomUi();
+                if (rtdbEventSource) {
+                    try { rtdbEventSource.close(); } catch {}
+                    rtdbEventSource = null;
+                }
+                clearInterval(rtdbPollTimer);
+
+                // Initial pull
+                pullStateFromRtdb(false);
+
+                // Firebase RTDB REST SSE stream (natychmiastowe zmiany na TV)
+                if (typeof EventSource !== 'undefined') {
+                    try {
+                        const streamUrl = `${getRtdbNodeUrl()}?accept=text/event-stream`;
+                        const es = new EventSource(streamUrl);
+                        es.addEventListener('put', (ev) => {
+                            try {
+                                const parsed = JSON.parse(ev.data || '{}');
+                                if (parsed && parsed.data) {
+                                    if (parsed.path === '/') {
+                                        applyRemotePayload(parsed.data, 'LIVE Sync');
+                                    } else {
+                                        pullStateFromRtdb(false);
+                                    }
+                                }
+                            } catch {}
+                        });
+                        es.addEventListener('patch', () => pullStateFromRtdb(false));
+                        es.onerror = () => {
+                            setSyncStatus('offline', 'Offline cache');
+                        };
+                        rtdbEventSource = es;
+                    } catch {}
+                }
+
+                // Fallback polling co 4s (gdy sieć/proxy blokuje SSE)
+                rtdbPollTimer = setInterval(() => {
+                    pullStateFromRtdb(false);
+                }, 4000);
+            }
+
+            function parseClockToMin(val) {
+                if (!val || typeof val !== 'string') return Number.MAX_SAFE_INTEGER;
+                const m = val.trim().match(/^(\d{1,2}):(\d{2})$/);
+                if (!m) return Number.MAX_SAFE_INTEGER;
+                return Number(m[1]) * 60 + Number(m[2]);
+            }
+
+            function compareByStartTime(a, b, field = 'coreTime') {
+                const ta = parseClockToMin(a[field]);
+                const tb = parseClockToMin(b[field]);
+                if (ta !== tb) return ta - tb;
+                const ga = parseClockToMin(a.gamesTime);
+                const gb = parseClockToMin(b.gamesTime);
+                if (ga !== gb) return ga - gb;
+                const la = String(a.coreLane || '');
+                const lb = String(b.coreLane || '');
+                if (la !== lb) return la.localeCompare(lb, 'pl');
+                return String(a.name || '').localeCompare(String(b.name || ''), 'pl');
+            }
+
+            function makeAthlete(id, name, day, age, gender, coreTime, coreLane, gamesTime) {
+                return {
+                    id, name, day, age, gender, coreTime, coreLane, gamesTime,
+                    ski: null, slam: null, row: null, sled: null, farmer: null, box: null,
+                    time: '', p30: [], p60: [], joker: 0, dnf: false
+                };
+            }
+
+            const DEFAULT_ATHLETES = [
+                // Sobota — Kobiety 18+
+                makeAthlete(101, 'Aleksandra K.', 'sobota', '18+', 'K/Dz', '09:00', 'Tor 1', '10:30'),
+                makeAthlete(102, 'Joanna K.', 'sobota', '18+', 'K/Dz', '09:00', 'Tor 2', '10:40'),
+                makeAthlete(103, 'Kamila K.', 'sobota', '18+', 'K/Dz', '09:15', 'Tor 1', '10:50'),
+                makeAthlete(104, 'Paulina W.', 'sobota', '18+', 'K/Dz', '09:15', 'Tor 2', '11:00'),
+                makeAthlete(105, 'Żaneta K.', 'sobota', '18+', 'K/Dz', '09:30', 'Tor 1', '11:10'),
+                makeAthlete(106, 'Anna P.-K.', 'sobota', '18+', 'K/Dz', '09:30', 'Tor 2', '11:20'),
+                makeAthlete(107, 'Katarzyna G.', 'sobota', '18+', 'K/Dz', '09:45', 'Tor 1', '11:30'),
+                // Sobota — Mężczyźni 18+
+                makeAthlete(201, 'Michał P.', 'sobota', '18+', 'M/Ch', '13:00', 'Tor 1', '16:00'),
+                makeAthlete(202, 'Mietek T.', 'sobota', '18+', 'M/Ch', '13:00', 'Tor 2', '16:10'),
+                makeAthlete(203, 'Jan M.', 'sobota', '18+', 'M/Ch', '13:15', 'Tor 1', '16:20'),
+                makeAthlete(204, 'Mariusz J.', 'sobota', '18+', 'M/Ch', '13:15', 'Tor 2', '16:30'),
+                makeAthlete(205, 'Stanisław W.', 'sobota', '18+', 'M/Ch', '13:30', 'Tor 1', '16:40'),
+                makeAthlete(206, 'Łukasz K.', 'sobota', '18+', 'M/Ch', '13:30', 'Tor 2', '16:50'),
+                makeAthlete(207, 'Arkadiusz C.', 'sobota', '18+', 'M/Ch', '13:45', 'Tor 1', '17:00'),
+                makeAthlete(208, 'Radosław M.', 'sobota', '18+', 'M/Ch', '13:45', 'Tor 2', '17:10'),
+                makeAthlete(209, 'Andrzej J.', 'sobota', '18+', 'M/Ch', '14:00', 'Tor 1', '17:20'),
+                makeAthlete(210, 'Ryszard P.', 'sobota', '18+', 'M/Ch', '14:00', 'Tor 2', '17:30'),
+                makeAthlete(211, 'Karol E.', 'sobota', '18+', 'M/Ch', '14:15', 'Tor 1', '17:40'),
+                makeAthlete(212, 'Damian K.', 'sobota', '18+', 'M/Ch', '14:15', 'Tor 2', '17:50'),
+                makeAthlete(213, 'Marek L.', 'sobota', '18+', 'M/Ch', '14:30', 'Tor 1', '18:00'),
+                makeAthlete(214, 'Filip K.', 'sobota', '18+', 'M/Ch', '14:30', 'Tor 2', '18:10'),
+                makeAthlete(215, 'Patryk G.', 'sobota', '18+', 'M/Ch', '14:45', 'Tor 1', '18:20'),
+                makeAthlete(216, 'Marek G.', 'sobota', '18+', 'M/Ch', '14:45', 'Tor 2', '18:30'),
+                makeAthlete(217, 'Mateusz B.', 'sobota', '18+', 'M/Ch', '15:00', 'Tor 1', '18:40'),
+                // Niedziela — 7–8 lat
+                makeAthlete(301, 'Laura D.', 'niedziela', '7–8 lat', 'K/Dz', '09:00', 'Tor 1', '10:30'),
+                makeAthlete(302, 'Pola P.', 'niedziela', '7–8 lat', 'K/Dz', '09:00', 'Tor 2', '10:40'),
+                makeAthlete(303, 'Lila M.', 'niedziela', '7–8 lat', 'K/Dz', '09:15', 'Tor 1', '10:50'),
+                makeAthlete(304, 'Lena S.', 'niedziela', '7–8 lat', 'K/Dz', '09:15', 'Tor 2', '11:00'),
+                makeAthlete(305, 'Filip U.', 'niedziela', '7–8 lat', 'M/Ch', '09:30', 'Tor 1', '11:10'),
+                makeAthlete(306, 'Dominik B.', 'niedziela', '7–8 lat', 'M/Ch', '09:30', 'Tor 2', '11:20'),
+                makeAthlete(307, 'Marcel C.', 'niedziela', '7–8 lat', 'M/Ch', '09:45', 'Tor 1', '11:30'),
+                makeAthlete(308, 'Staś K.', 'niedziela', '7–8 lat', 'M/Ch', '09:45', 'Tor 2', '11:40'),
+                // Niedziela — 9–10 i 11–12 lat
+                makeAthlete(401, 'Julia L.', 'niedziela', '9–10 lat', 'K/Dz', '13:00', 'Tor 1', '14:45'),
+                makeAthlete(402, 'Julia S.', 'niedziela', '9–10 lat', 'K/Dz', '13:00', 'Tor 2', '14:55'),
+                makeAthlete(403, 'Nikola K.', 'niedziela', '11–12 lat', 'K/Dz', '13:15', 'Tor 1', '15:05'),
+                makeAthlete(404, 'Maja G.', 'niedziela', '11–12 lat', 'K/Dz', '13:15', 'Tor 2', '15:15'),
+                makeAthlete(405, 'Zosia K.', 'niedziela', '9–10 lat', 'K/Dz', '13:30', 'Tor 1', '15:25'),
+                makeAthlete(406, 'Aleksander U.', 'niedziela', '9–10 lat', 'M/Ch', '13:30', 'Tor 2', '15:35'),
+                makeAthlete(407, 'Piotr E.', 'niedziela', '9–10 lat', 'M/Ch', '13:45', 'Tor 1', '15:45'),
+                makeAthlete(408, 'Marcel J.', 'niedziela', '9–10 lat', 'M/Ch', '13:45', 'Tor 2', '15:55'),
+                makeAthlete(409, 'Michał M.', 'niedziela', '11–12 lat', 'M/Ch', '14:00', 'Tor 1', '16:05'),
+                makeAthlete(410, 'Franciszek Ś.', 'niedziela', '11–12 lat', 'M/Ch', '14:00', 'Tor 2', '16:15'),
+                // Niedziela — 13–14 i 15–17 lat
+                makeAthlete(501, 'Nina G.', 'niedziela', '13–14 lat', 'K/Dz', '17:30', 'Tor 1', '19:00'),
+                makeAthlete(502, 'Martyna T.', 'niedziela', '13–14 lat', 'K/Dz', '17:30', 'Tor 2', '19:10'),
+                makeAthlete(503, 'Lena K.', 'niedziela', '13–14 lat', 'K/Dz', '17:45', 'Tor 1', '19:20'),
+                makeAthlete(504, 'Dominika G.', 'niedziela', '15–17 lat', 'K/Dz', '18:00', 'Tor 1', '19:40'),
+                makeAthlete(505, 'Iza M.', 'niedziela', '15–17 lat', 'K/Dz', '18:00', 'Tor 2', '19:30'),
+                makeAthlete(506, 'Iwo G.', 'niedziela', '13–14 lat', 'M/Ch', '18:15', 'Tor 1', '20:00'),
+                makeAthlete(507, 'Karol M.', 'niedziela', '13–14 lat', 'M/Ch', '18:15', 'Tor 2', '19:50'),
+            ];
+
+            const PENALTIES_30 = [
+                { id: 'p04', label: '04 Monkey Bar' },
+                { id: 'p05', label: '05 High Board' },
+                { id: 'p06', label: '06 Wariat / Anchors' },
+            ];
+
+            const PENALTIES_60 = [
+                { id: 'p08', label: '08 Rope Climb' },
+                { id: 'p09', label: '09 Triceps Bar' },
+                { id: 'p10', label: '10 Balance' },
+                { id: 'p11', label: '11 Hexline / Wheels' },
+                { id: 'p12', label: '12 Spiral Rings' },
+                { id: 'p13', label: '13 Multi Rig' },
+                { id: 'p14', label: '14 Death Grip' },
+            ];
+
+            const SCHEDULE_BLOCKS = [
+                {
+                    day: 'sobota',
+                    title: 'Sobota 19.12.2026 — Kobiety 18+',
+                    timeline: [
+                        '08:00–08:30 Odbiór pakietów', '08:30 Rozgrzewka', '08:30–08:45 Odprawa',
+                        '09:00–10:00 CORE', '10:00–10:30 Przerwa', '10:30–12:00 GAMES',
+                        '12:00–12:30 Oficjalne otwarcie, podziękowania sponsorom, zdjęcie i dekoracja kobiet'
+                    ],
+                    core: [
+                        ['09:00', 'Aleksandra K.', 'Joanna K.'], ['09:15', 'Kamila K.', 'Paulina W.'],
+                        ['09:30', 'Żaneta K.', 'Anna P.-K.'], ['09:45', 'Katarzyna G.', 'Rezerwa']
+                    ],
+                    games: [
+                        ['10:30', 'Aleksandra K.'], ['10:40', 'Joanna K.'], ['10:50', 'Kamila K.'], ['11:00', 'Paulina W.'],
+                        ['11:10', 'Żaneta K.'], ['11:20', 'Anna P.-K.'], ['11:30', 'Katarzyna G.'], ['11:40', 'Rezerwa']
+                    ]
+                },
+                {
+                    day: 'sobota',
+                    title: 'Sobota 19.12.2026 — Mężczyźni 18+',
+                    timeline: [
+                        '11:30–12:00 Odbiór pakietów', '12:30 Rozgrzewka', '12:30–12:45 Odprawa',
+                        '13:00–15:45 CORE', '15:45–16:00 Przerwa', '16:00–19:50 GAMES', 'ok. 20:00 Dekoracja mężczyzn'
+                    ],
+                    core: [
+                        ['13:00', 'Michał P.', 'Mietek T.'], ['13:15', 'Jan M.', 'Mariusz J.'], ['13:30', 'Stanisław W.', 'Łukasz K.'],
+                        ['13:45', 'Arkadiusz C.', 'Radosław M.'], ['14:00', 'Andrzej J.', 'Ryszard P.'], ['14:15', 'Karol E.', 'Damian K.'],
+                        ['14:30', 'Marek L.', 'Filip K.'], ['14:45', 'Patryk G.', 'Marek G.'], ['15:00', 'Mateusz B.', 'Rezerwa'],
+                        ['15:15', 'Rezerwa', 'Rezerwa'], ['15:30', 'Rezerwa', 'Rezerwa']
+                    ],
+                    games: [
+                        ['16:00', 'Michał P.'], ['16:10', 'Mietek T.'], ['16:20', 'Jan M.'], ['16:30', 'Mariusz J.'],
+                        ['16:40', 'Stanisław W.'], ['16:50', 'Łukasz K.'], ['17:00', 'Arkadiusz C.'], ['17:10', 'Radosław M.'],
+                        ['17:20', 'Andrzej J.'], ['17:30', 'Ryszard P.'], ['17:40', 'Karol E.'], ['17:50', 'Damian K.'],
+                        ['18:00', 'Marek L.'], ['18:10', 'Filip K.'], ['18:20', 'Patryk G.'], ['18:30', 'Marek G.'],
+                        ['18:40', 'Mateusz B.'], ['18:50–19:30', 'Rezerwy']
+                    ]
+                },
+                {
+                    day: 'niedziela',
+                    title: 'Niedziela 20.12.2026 — 7–8 lat',
+                    timeline: [
+                        '08:00–08:30 Odbiór', '08:30–08:45 Odprawa', '08:45–09:00 Rozgrzewka',
+                        '09:00–10:00 CORE', '10:00–10:30 Przerwa', '10:30–12:00 GAMES', 'ok. 12:15 Dekoracja'
+                    ],
+                    core: [
+                        ['09:00', 'Laura D.', 'Pola P.'], ['09:15', 'Lila M.', 'Lena S.'],
+                        ['09:30', 'Filip U.', 'Dominik B.'], ['09:45', 'Marcel C.', 'Staś K.']
+                    ],
+                    games: [
+                        ['10:30', 'Laura D.'], ['10:40', 'Pola P.'], ['10:50', 'Lila M.'], ['11:00', 'Lena S.'],
+                        ['11:10', 'Filip U.'], ['11:20', 'Dominik B.'], ['11:30', 'Marcel C.'], ['11:40', 'Staś K.']
+                    ]
+                },
+                {
+                    day: 'niedziela',
+                    title: 'Niedziela 20.12.2026 — 9–10 i 11–12 lat',
+                    timeline: [
+                        '12:00–12:30 Odbiór', '12:30–12:45 Odprawa', '12:45–13:00 Rozgrzewka',
+                        '13:00–14:15 CORE', '14:15–14:45 Przerwa', '14:45–16:45 GAMES', 'ok. 17:00 Dekoracja'
+                    ],
+                    core: [
+                        ['13:00', 'Julia L.', 'Julia S.'], ['13:15', 'Nikola K.', 'Maja G.'],
+                        ['13:30', 'Zosia K.', 'Aleksander U.'], ['13:45', 'Piotr E.', 'Marcel J.'],
+                        ['14:00', 'Michał M.', 'Franciszek Ś.']
+                    ],
+                    games: [
+                        ['14:45', 'Julia L. (9-10)'], ['14:55', 'Julia S. (9-10)'], ['15:05', 'Nikola K. (11-12)'], ['15:15', 'Maja G. (11-12)'],
+                        ['15:25', 'Zosia K. (9-10)'], ['15:35', 'Aleksander U. (9-10)'], ['15:45', 'Piotr E. (9-10)'], ['15:55', 'Marcel J. (9-10)'],
+                        ['16:05', 'Michał M. (11-12)'], ['16:15', 'Franciszek Ś. (11-12)']
+                    ]
+                },
+                {
+                    day: 'niedziela',
+                    title: 'Niedziela 20.12.2026 — 13–14 i 15–17 lat',
+                    timeline: [
+                        '16:15–16:45 Odbiór', '17:15–17:30 Odprawa', '17:30–18:30 CORE',
+                        '18:30–19:00 Przerwa', '19:00–20:30 GAMES', 'ok. 20:45 Dekoracja'
+                    ],
+                    core: [
+                        ['17:30', 'Nina G.', 'Martyna T.'], ['17:45', 'Lena K.', 'Rezerwa'],
+                        ['18:00', 'Dominika G.', 'Iza M.'], ['18:15', 'Iwo G.', 'Karol M.']
+                    ],
+                    games: [
+                        ['19:00', 'Nina G. (13-14)'], ['19:10', 'Martyna T. (13-14)'], ['19:20', 'Lena K. (13-14)'],
+                        ['19:30', 'Iza M. (15-17)'], ['19:40', 'Dominika G. (15-17)'], ['19:50', 'Karol M. (13-14)'],
+                        ['20:00', 'Iwo G. (13-14)'], ['20:10', 'Rezerwa']
+                    ]
+                }
+            ];
+
+            const DEFAULT_SPONSORS = [
+                { name: 'Active Flow ARENA', logo: '' },
+                { name: 'KS Active Flow', logo: '' },
+                { name: 'Sponsor Główny', logo: '' },
+                { name: 'Partner Techniczny', logo: '' },
+                { name: 'Partner', logo: '' }
+            ];
+
+            const DEFAULT_LOGO_SVG = `<svg id="fuse-default-svg" viewBox="0 0 430 96" class="h-full w-auto select-none drop-shadow-[0_0_16px_rgba(225,29,42,0.35)]" role="img" aria-label="Logo FUSE"><path d="M88 10 C54 10 33 25 26 48 C43 44 59 42 78 42 L74 52 C51 52 31 55 17 62 L6 90 L27 90 L35 68 C49 65 65 65 81 65 L88 47 C71 47 57 47 45 49 C51 35 65 27 84 27 Z" fill="#E11D2A"/><path d="M104 14 L164 14 L158 30 L121 30 L117 42 L149 42 L143 57 L111 57 L101 84 L81 84 Z" fill="#FFFFFF"/><path d="M174 14 L195 14 L178 58 C175 66 179 70 187 70 C196 70 202 66 205 58 L222 14 L243 14 L225 60 C218 78 204 86 182 86 C160 86 152 78 158 60 Z" fill="#FFFFFF"/><path d="M298 31 C293 27 286 25 278 25 C270 25 265 28 263 32 C261 37 265 39 276 42 C294 46 303 53 298 66 C293 79 278 86 257 86 C244 86 234 83 227 78 L235 63 C241 68 249 71 259 71 C268 71 274 68 276 63 C278 58 274 56 262 53 C245 49 237 42 242 30 C247 18 262 12 281 12 C292 12 301 14 307 18 Z" fill="#FFFFFF"/><path d="M324 34 C326 45 331 50 342 52 C331 54 326 59 324 70 C322 59 317 54 306 52 C317 50 322 45 324 34 Z" fill="#E11D2A"/><path d="M356 14 L416 14 L410 30 L373 30 L369 42 L400 42 L394 57 L363 57 L359 69 L398 69 L392 84 L334 84 Z" fill="#FFFFFF"/></svg>`;
+
+            let state = {
+                athletes: [],
+                sponsors: DEFAULT_SPONSORS.map(s => ({ ...s })),
+                customLogo: '',
+                activeTab: 'general',
+                activeDay: 'all',
+                activeAge: 'ALL',
+                activeGender: 'ALL',
+                searchQuery: '',
+                autoRotate: false,
+                selectedCoreId: '',
+                selectedGamesId: ''
+            };
+
+            function buildDefaultAthletes() {
+                return DEFAULT_ATHLETES.map(a => ({
+                    ...a,
+                    p30: Array.isArray(a.p30) ? [...a.p30] : [],
+                    p60: Array.isArray(a.p60) ? [...a.p60] : []
+                }));
+            }
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        state.athletes = buildDefaultAthletes();
+                        state.sponsors = DEFAULT_SPONSORS.map(s => ({ ...s }));
+                        state.customLogo = '';
+                        saveState();
+                        return;
+                    }
+                    const parsed = JSON.parse(raw);
+                    state.athletes = Array.isArray(parsed.athletes) && parsed.athletes.length ? parsed.athletes : buildDefaultAthletes();
+                    state.sponsors = Array.isArray(parsed.sponsors) && parsed.sponsors.length ? parsed.sponsors : DEFAULT_SPONSORS.map(s => ({ ...s }));
+                    state.customLogo = typeof parsed.customLogo === 'string' ? parsed.customLogo : '';
+                } catch (err) {
+                    console.error('Błąd odczytu localStorage:', err);
+                    state.athletes = buildDefaultAthletes();
+                }
+            }
+
+            function saveState() {
+                const payload = {
+                    athletes: state.athletes,
+                    sponsors: state.sponsors,
+                    customLogo: state.customLogo,
+                    updatedAt: Date.now()
+                };
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                } catch (err) {
+                    console.error('Błąd zapisu localStorage:', err);
+                    showToast('Błąd zapisu (np. zbyt duży plik logo)');
+                }
+
+                if (isApplyingRemote) return;
+
+                if (SYNC_CHANNEL) {
+                    try { SYNC_CHANNEL.postMessage({ type: 'state', payload }); } catch {}
+                }
+
+                scheduleRtdbPush();
+
+                if (cloudDb && cloudDocRef && cloudUser) {
+                    setSyncStatus('saving', 'Wysyłanie...');
+                    const { setDoc } = window.__FUSE_CLOUD__;
+                    setDoc(cloudDocRef, {
+                        athletesJson: JSON.stringify(state.athletes),
+                        sponsorsJson: JSON.stringify(state.sponsors),
+                        customLogo: state.customLogo || '',
+                        updatedAt: payload.updatedAt
+                    }).then(() => {
+                        setSyncStatus('live', 'LIVE Sync');
+                    }).catch((err) => {
+                        console.error('Błąd synchronizacji:', err);
+                        setSyncStatus('offline', 'Lokalnie');
+                    });
+                }
+            }
+
+            async function initCloudSync() {
+                return;
+            }
+
+            function renderBrandLogo() {
+                const slot = document.getElementById('brand-logo-slot');
+                if (!slot) return;
+                if (state.customLogo) {
+                    const safeUrl = escapeAttr(state.customLogo);
+                    slot.innerHTML = `<img src="${safeUrl}" alt="Logo FUSE" class="h-full w-auto object-contain rounded-lg" onerror="this.outerHTML = DEFAULT_LOGO_SVG;">`;
+                } else {
+                    slot.innerHTML = DEFAULT_LOGO_SVG;
+                }
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                document.getElementById('toast-message').textContent = msg;
+                el.classList.remove('translate-y-24', 'opacity-0');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => el.classList.add('translate-y-24', 'opacity-0'), 2600);
+            }
+
+            function escapeHtml(str) {
+                const d = document.createElement('div');
+                d.textContent = String(str ?? '');
+                return d.innerHTML;
+            }
+
+            function escapeAttr(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
+
+            function parseTimeToSec(val) {
+                if (!val || typeof val !== 'string') return null;
+                const m = val.trim().match(/^(\d{1,3}):([0-5]\d)$/);
+                if (!m) return null;
+                return Number(m[1]) * 60 + Number(m[2]);
+            }
+
+            function formatSec(sec) {
+                if (typeof sec !== 'number' || !Number.isFinite(sec)) return '-';
+                const m = Math.floor(sec / 60);
+                const s = sec % 60;
+                return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+
+            function hasCoreBlockResult(a, k1, k2) {
+                return (a[k1] !== null && a[k1] !== undefined && a[k1] !== '' && Number(a[k1]) > 0) ||
+                       (a[k2] !== null && a[k2] !== undefined && a[k2] !== '' && Number(a[k2]) > 0);
+            }
+
+            function hasGamesResult(a) {
+                if (a.dnf) return false;
+                return parseTimeToSec(a.time) !== null;
+            }
+
+            function calculateGroupScores(group) {
+                const rows = group.map(a => {
+                    const has01 = hasCoreBlockResult(a, 'ski', 'slam');
+                    const has02 = hasCoreBlockResult(a, 'row', 'sled');
+                    const has03 = hasCoreBlockResult(a, 'farmer', 'box');
+                    const pen30 = (a.p30 || []).length * 30;
+                    const pen60 = (a.p60 || []).length * 60;
+                    const joker = Math.max(0, parseInt(a.joker, 10) || 0);
+                    const penTotal = pen30 + pen60 + joker;
+                    const baseSec = parseTimeToSec(a.time);
+                    const hasGames = !a.dnf && baseSec !== null;
+                    const totalSec = hasGames ? baseSec + penTotal : null;
+
+                    return {
+                        ...a,
+                        has01, has02, has03,
+                        hasCore: has01 || has02 || has03,
+                        hasGames,
+                        baseSec,
+                        penTotal,
+                        totalSec,
+                        pts01: 0, pts02: 0, pts03: 0,
+                        ptsCore: 0, ptsGames: 0, ptsTotal: 0,
+                        isTie: false
+                    };
+                });
+
+                const scoreBlock = (hasFlag, k1, k2, outField) => {
+                    const valid = rows.filter(r => r[hasFlag]).sort((a, b) => (Number(b[k1]) || 0) - (Number(a[k1]) || 0) || (Number(b[k2]) || 0) - (Number(a[k2]) || 0));
+                    let pts = 100;
+                    valid.forEach((item, idx) => {
+                        if (idx > 0) {
+                            const prev = valid[idx - 1];
+                            if ((Number(item[k1]) || 0) !== (Number(prev[k1]) || 0) || (Number(item[k2]) || 0) !== (Number(prev[k2]) || 0)) {
+                                pts = Math.max(1, pts - 3);
+                            }
+                        }
+                        item[outField] = pts;
+                    });
+                };
+
+                scoreBlock('has01', 'ski', 'slam', 'pts01');
+                scoreBlock('has02', 'row', 'sled', 'pts02');
+                scoreBlock('has03', 'farmer', 'box', 'pts03');
+
+                const validGames = rows.filter(r => r.hasGames).sort((a, b) => a.totalSec - b.totalSec);
+                let gPts = 200;
+                validGames.forEach((item, idx) => {
+                    if (idx > 0 && item.totalSec !== validGames[idx - 1].totalSec) {
+                        gPts = Math.max(1, gPts - 7);
+                    }
+                    item.ptsGames = gPts;
+                });
+
+                rows.forEach(r => {
+                    r.ptsCore = r.pts01 + r.pts02 + r.pts03;
+                    r.ptsTotal = r.dnf ? r.ptsCore : (r.ptsCore + r.ptsGames);
+                });
+
+                const activeScored = rows.filter(r => !r.dnf && r.ptsTotal > 0);
+                activeScored.forEach(r => {
+                    if (activeScored.filter(o => o.ptsTotal === r.ptsTotal).length > 1) r.isTie = true;
+                });
+
+                return rows;
+            }
+
+            function renderAgeFilters() {
+                const wrap = document.getElementById('age-filters');
+                const cats = ['ALL', ...AGE_CATEGORIES];
+                wrap.innerHTML = cats.map(cat => {
+                    const active = state.activeAge === cat;
+                    const label = cat === 'ALL' ? 'Wszystkie kategorie' : cat;
+                    return `<button type="button" data-age="${escapeAttr(cat)}" class="age-btn px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${active ? 'bg-fuse-red text-white shadow-md shadow-red-900/40' : 'bg-fuse-bg border border-fuse-border text-zinc-400 hover:text-white'}">${escapeHtml(label)}</button>`;
+                }).join('');
+            }
+
+            function renderTableHead() {
+                const thead = document.getElementById('table-head');
+                if (state.activeTab === 'core') {
+                    thead.innerHTML = `<tr class="bg-fuse-surface text-zinc-300 text-[11px] uppercase tracking-wider font-bold border-b border-fuse-border">
+                        <th class="py-3.5 px-4 w-16">#</th>
+                        <th class="py-3.5 px-4">Zawodnik</th>
+                        <th class="py-3.5 px-3">Start / Tor</th>
+                        <th class="py-3.5 px-3 text-right">B1 (Ski+Slam)</th>
+                        <th class="py-3.5 px-3 text-right">B2 (Row+Sled)</th>
+                        <th class="py-3.5 px-3 text-right">B3 (Farm+Box)</th>
+                        <th class="py-3.5 px-4 text-right text-fuse-red">CORE pkt</th>
+                    </tr>`;
+                    return;
+                }
+                if (state.activeTab === 'games') {
+                    thead.innerHTML = `<tr class="bg-fuse-surface text-zinc-300 text-[11px] uppercase tracking-wider font-bold border-b border-fuse-border">
+                        <th class="py-3.5 px-4 w-16">#</th>
+                        <th class="py-3.5 px-4">Zawodnik</th>
+                        <th class="py-3.5 px-3">Start</th>
+                        <th class="py-3.5 px-3 text-right">Bazowy</th>
+                        <th class="py-3.5 px-3 text-right">Kary</th>
+                        <th class="py-3.5 px-3 text-right">Łączny czas</th>
+                        <th class="py-3.5 px-4 text-right text-white">GAMES pkt</th>
+                    </tr>`;
+                    return;
+                }
+                thead.innerHTML = `<tr class="bg-fuse-surface text-zinc-300 text-[11px] uppercase tracking-wider font-bold border-b border-fuse-border">
+                    <th class="py-3.5 px-4 w-16">#</th>
+                    <th class="py-3.5 px-4">Zawodnik</th>
+                    <th class="py-3.5 px-3">Start</th>
+                    <th class="py-3.5 px-3 text-right">CORE</th>
+                    <th class="py-3.5 px-3 text-right">GAMES</th>
+                    <th class="py-3.5 px-4 text-right text-fuse-red">SUMA</th>
+                </tr>`;
+            }
+
+            function renderTableBody(rows) {
+                const tbody = document.getElementById('table-body');
+                const empty = document.getElementById('empty-state');
+                if (!rows.length) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                tbody.innerHTML = rows.map((row, idx) => {
+                    const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
+                    const badge = idx === 0
+                        ? `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fuse-red text-white font-display font-extrabold text-base shadow">1</span>`
+                        : idx === 1
+                            ? `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-200 text-fuse-bg font-display font-extrabold text-base">2</span>`
+                            : idx === 2
+                                ? `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-950 border border-fuse-red/60 text-zinc-100 font-display font-extrabold text-base">3</span>`
+                                : `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-fuse-bg border border-fuse-border text-zinc-400 font-display font-bold text-sm">${idx + 1}</span>`;
+
+                    const metaLine = `<span class="text-[11px] text-zinc-400">${escapeHtml(row.ageCategory)} &bull; ${escapeHtml(row.gender)} &bull; ${row.day === 'sobota' ? 'Sob 19.12' : 'Ndz 20.12'}</span>`;
+                    const coreStart = row.coreTime ? `${escapeHtml(row.coreTime)}${row.coreLane ? ' · ' + escapeHtml(row.coreLane) : ''}` : '—';
+                    const gamesStart = row.gamesTime ? escapeHtml(row.gamesTime) : '—';
+
+                    if (state.activeTab === 'core') {
+                        return `<tr class="leaderboard-row ${rankClass}">
+                            <td class="py-3.5 px-4">${badge}</td>
+                            <td class="py-3.5 px-4"><div class="font-bold text-white text-sm sm:text-base">${escapeHtml(row.name)}</div>${metaLine}</td>
+                            <td class="py-3.5 px-3 text-xs text-zinc-300 font-mono">${coreStart}</td>
+                            <td class="py-3.5 px-3 text-right text-xs text-zinc-300">${row.core.b1Pts} pkt</td>
+                            <td class="py-3.5 px-3 text-right text-xs text-zinc-300">${row.core.b2Pts} pkt</td>
+                            <td class="py-3.5 px-3 text-right text-xs text-zinc-300">${row.core.b3Pts} pkt</td>
+                            <td class="py-3.5 px-4 text-right font-display text-2xl font-extrabold text-fuse-red">${row.core.totalPts}</td>
+                        </tr>`;
+                    }
+                    if (state.activeTab === 'games') {
+                        const penaltySec = row.games.penaltySec;
+                        const totalTimeLabel = row.games.dnf ? '<span class="px-2 py-0.5 rounded bg-fuse-red/20 border border-fuse-red/50 text-fuse-red font-bold text-xs">DNF</span>' : formatSeconds(row.games.totalSec);
+                        return `<tr class="leaderboard-row ${rankClass}">
+                            <td class="py-3.5 px-4">${badge}</td>
+                            <td class="py-3.5 px-4"><div class="font-bold text-white text-sm sm:text-base">${escapeHtml(row.name)}</div>${metaLine}</td>
+                            <td class="py-3.5 px-3 text-xs text-zinc-300 font-mono">${gamesStart}</td>
+                            <td class="py-3.5 px-3 text-right text-xs text-zinc-300 font-mono">${formatSeconds(row.games.baseSec)}</td>
+                            <td class="py-3.5 px-3 text-right text-xs ${penaltySec > 0 ? 'text-fuse-red font-bold' : 'text-zinc-500'}">${penaltySec > 0 ? '+' + penaltySec + 's' : '0s'}</td>
+                            <td class="py-3.5 px-3 text-right text-xs text-white font-mono">${totalTimeLabel}</td>
+                            <td class="py-3.5 px-4 text-right font-display text-2xl font-extrabold text-white">${row.games.dnf ? '—' : row.games.points}</td>
+                        </tr>`;
+                    }
+                    return `<tr class="leaderboard-row ${rankClass}">
+                        <td class="py-3.5 px-4">${badge}</td>
+                        <td class="py-3.5 px-4"><div class="font-bold text-white text-sm sm:text-base">${escapeHtml(row.name)}</div>${metaLine}</td>
+                        <td class="py-3.5 px-3 text-xs text-zinc-300 font-mono">CORE ${coreStart} <span class="text-zinc-600">|</span> GAMES ${gamesStart}</td>
+                        <td class="py-3.5 px-3 text-right font-display text-lg font-bold text-zinc-200">${row.core.totalPts}</td>
+                        <td class="py-3.5 px-3 text-right font-display text-lg font-bold text-zinc-200">${row.games.dnf ? 'DNF' : row.games.points}</td>
+                        <td class="py-3.5 px-4 text-right font-display text-2xl font-extrabold text-fuse-red">${row.games.dnf ? 'DNF' : row.totalPts}</td>
+                    </tr>`;
+                }).join('');
+            }
+            function renderSponsorsFooter() {
+                const grid = document.getElementById('sponsors-grid');
+                grid.innerHTML = state.sponsors.map((sp, i) => {
+                    const safeName = escapeHtml(sp.name || `Sponsor ${i + 1}`);
+                    if (sp.logo) {
+                        return `<div class="h-14 rounded-xl bg-fuse-card border border-fuse-border px-3 flex items-center justify-center overflow-hidden">
+                            <img src="${escapeAttr(sp.logo)}" alt="${safeName}" class="max-h-10 w-auto object-contain" onerror="this.outerHTML='<span class=\\'text-xs font-bold text-zinc-300\\'>${safeName}</span>';">
+                        </div>`;
+                    }
+                    return `<div class="h-14 rounded-xl bg-fuse-card/80 border border-fuse-border/80 px-3 flex items-center justify-center text-center">
+                        <span class="font-display text-sm font-bold uppercase tracking-wider text-zinc-300">${safeName}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            function openAdmin() {
+                const ov = document.getElementById('admin-overlay');
+                const pn = document.getElementById('admin-panel');
+                ov.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    ov.classList.remove('opacity-0');
+                    pn.classList.remove('translate-x-full');
+                });
+                syncAdminUI();
+            }
+
+            function closeAdmin() {
+                const ov = document.getElementById('admin-overlay');
+                const pn = document.getElementById('admin-panel');
+                ov.classList.add('opacity-0');
+                pn.classList.add('translate-x-full');
+                setTimeout(() => ov.classList.add('hidden'), 300);
+            }
+
+            function setAdminTab(tab) {
+                state.adminTab = tab;
+                ['athletes', 'core', 'games', 'data'].forEach(t => {
+                    document.getElementById(`acontent-${t}`).classList.toggle('hidden', t !== tab);
+                });
+                document.querySelectorAll('.atab-btn').forEach(btn => {
+                    const active = btn.dataset.atab === tab;
+                    btn.className = `atab-btn py-3 px-2 border-b-2 cursor-pointer ${active ? 'border-fuse-orange text-fuse-orange' : 'border-transparent text-slate-400 hover:text-white'}`;
+                });
+                syncAdminUI();
+            }
+
+            function syncAdminUI() {
+                const q = (document.getElementById('admin-search').value || '').toLowerCase();
+                const list = state.athletes.filter(a => a.name.toLowerCase().includes(q) || (a.coreTime || '').toLowerCase().includes(q));
+                document.getElementById('admin-athletes-list').innerHTML = list.map(a => `
+                    <div class="bg-fuse-card p-3 rounded-xl border border-fuse-border flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-white text-sm truncate">${escapeHtml(a.name)}</div>
+                            <div class="text-[10px] text-slate-400 uppercase font-bold">${escapeHtml(a.day)} &bull; ${escapeHtml(a.age)} &bull; ${escapeHtml(a.gender)} &bull; CORE ${escapeHtml(a.coreTime || '-')} &bull; GAMES ${escapeHtml(a.gamesTime || '-')}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-edit-id="${a.id}" class="edit-athlete-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-fuse-orange text-white text-xs font-bold cursor-pointer">Edytuj</button>
+                            <button type="button" data-del-id="${a.id}" class="del-athlete-btn px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const sortedForSelect = [...state.athletes].sort((a, b) => compareByStartTime(a, b, 'coreTime'));
+                const opts = sortedForSelect.map(a => `<option value="${a.id}">${escapeHtml(a.coreTime || '--:--')} — ${escapeHtml(a.name)} (${escapeHtml(a.age)} ${escapeHtml(a.gender)})</option>`).join('');
+                const coreSel = document.getElementById('core-athlete-select');
+                const gamesSel = document.getElementById('games-athlete-select');
+                const prevCore = coreSel.value;
+                const prevGames = gamesSel.value;
+                coreSel.innerHTML = opts;
+                gamesSel.innerHTML = opts;
+                if (prevCore && state.athletes.some(a => String(a.id) === prevCore)) coreSel.value = prevCore;
+                if (prevGames && state.athletes.some(a => String(a.id) === prevGames)) gamesSel.value = prevGames;
+                loadCoreForm();
+                loadGamesForm();
+
+                document.getElementById('admin-sponsors-list').innerHTML = state.sponsors.map(s => `
+                    <div class="bg-slate-900/80 p-3 rounded-xl border border-fuse-border space-y-2">
+                        <div class="flex items-center gap-2">
+                            <input type="text" data-sp-id="${s.id}" data-sp-field="label" value="${escapeHtml(s.label)}" class="sp-input flex-grow px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-white text-xs font-bold">
+                            <label class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer shrink-0">
+                                Plik
+                                <input type="file" accept="image/*" data-sp-file="${s.id}" class="sp-file hidden">
+                            </label>
+                            <button type="button" data-sp-del="${s.id}" class="sp-del w-8 h-8 rounded bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                        <input type="text" data-sp-id="${s.id}" data-sp-field="url" value="${escapeHtml(s.url)}" placeholder="URL logo (https://.../logo.png)" class="sp-input w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-300 text-xs">
+                    </div>
+                `).join('');
+            }
+
+            function loadCoreForm() {
+                const a = state.athletes.find(x => String(x.id) === document.getElementById('core-athlete-select').value);
+                if (!a) return;
+                document.getElementById('c-ski').value = a.ski ?? '';
+                document.getElementById('c-slam').value = a.slam ?? '';
+                document.getElementById('c-row').value = a.row ?? '';
+                document.getElementById('c-sled').value = a.sled ?? '';
+                document.getElementById('c-farmer').value = a.farmer ?? '';
+                document.getElementById('c-box').value = a.box ?? '';
+            }
+
+            function loadGamesForm() {
+                const a = state.athletes.find(x => String(x.id) === document.getElementById('games-athlete-select').value);
+                if (!a) return;
+                document.getElementById('g-time').value = a.time || '';
+                document.getElementById('g-joker').value = a.joker || 0;
+                document.getElementById('g-dnf').checked = !!a.dnf;
+                document.querySelectorAll('.gp30').forEach(cb => cb.checked = (a.p30 || []).includes(cb.value));
+                document.querySelectorAll('.gp60').forEach(cb => cb.checked = (a.p60 || []).includes(cb.value));
+            }
+
+            function resetAthleteForm() {
+                document.getElementById('athlete-form').reset();
+                document.getElementById('f-id').value = '';
+                document.getElementById('athlete-form-title').textContent = 'Dodaj nowego zawodnika';
+            }
+
+            function bindEvents() {
+                document.getElementById('open-admin-btn').addEventListener('click', openAdmin);
+                document.getElementById('empty-open-admin').addEventListener('click', openAdmin);
+                document.getElementById('close-admin-btn').addEventListener('click', closeAdmin);
+                document.getElementById('admin-overlay').addEventListener('click', closeAdmin);
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') closeAdmin();
+                });
+
+                document.getElementById('fullscreen-btn').addEventListener('click', () => {
+                    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+                    else document.exitFullscreen?.().catch(() => {});
+                });
+
+                document.getElementById('tv-mode-btn')?.addEventListener('click', () => {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('view', 'tv');
+                    url.searchParams.set('room', rtdbRoom);
+                    const tvUrl = url.toString();
+                    const tmp = document.createElement('textarea');
+                    tmp.value = tvUrl;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    try { document.execCommand('copy'); } catch {}
+                    document.body.removeChild(tmp);
+                    showToast('Skopiowano link TV (?view=tv&room=' + rtdbRoom + ')');
+                });
+
+                document.getElementById('rtdb-apply-room-btn')?.addEventListener('click', () => {
+                    const inp = document.getElementById('rtdb-room-input');
+                    const nextRoom = (inp?.value || 'fuse-prapremiera').replace(/[^a-zA-Z0-9_-]/g, '') || 'fuse-prapremiera';
+                    rtdbRoom = nextRoom;
+                    rtdbLastUpdatedAt = 0;
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', rtdbRoom);
+                    try { window.history.replaceState({}, '', url.toString()); } catch {}
+                    startRtdbSync();
+                    showToast(`Połączono z pokojem: ${rtdbRoom}`);
+                });
+
+                document.getElementById('rtdb-push-btn')?.addEventListener('click', () => pushStateToRtdb(true));
+                document.getElementById('rtdb-pull-btn')?.addEventListener('click', () => pullStateFromRtdb(true));
+
+                document.getElementById('view-tabs').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.vtab-btn');
+                    if (!btn) return;
+                    state.tab = btn.dataset.tab;
+                    document.querySelectorAll('.vtab-btn').forEach(b => {
+                        b.className = b === btn
+                            ? 'vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-orange text-white shadow-lg shadow-orange-500/20'
+                            : 'vtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-card border border-fuse-border text-slate-300 hover:text-white';
+                    });
+                    renderApp();
+                });
+
+                document.getElementById('day-filters').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.day-btn');
+                    if (!btn) return;
+                    state.day = btn.dataset.day;
+                    document.querySelectorAll('.day-btn').forEach(b => {
+                        b.className = b === btn
+                            ? 'day-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-lime text-slate-950'
+                            : 'day-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-slate-400 hover:text-white';
+                    });
+                    renderApp();
+                });
+
+                document.getElementById('age-filters').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.age-btn');
+                    if (!btn) return;
+                    state.age = btn.dataset.age;
+                    renderApp();
+                });
+
+                document.getElementById('gender-filters').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.g-btn');
+                    if (!btn) return;
+                    state.gender = btn.dataset.gender;
+                    document.querySelectorAll('.g-btn').forEach(b => {
+                        b.className = b === btn
+                            ? 'g-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer bg-fuse-lime text-slate-950'
+                            : 'g-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-slate-400 hover:text-white';
+                    });
+                    renderApp();
+                });
+
+                document.getElementById('search-input').addEventListener('input', renderApp);
+
+                document.getElementById('admin-tabs').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.atab-btn');
+                    if (btn) setAdminTab(btn.dataset.atab);
+                });
+
+                document.getElementById('athlete-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const idVal = document.getElementById('f-id').value;
+                    const name = document.getElementById('f-name').value.trim();
+                    if (!name) return;
+
+                    const payload = {
+                        name,
+                        day: document.getElementById('f-day').value,
+                        age: document.getElementById('f-age').value,
+                        gender: document.getElementById('f-gender').value,
+                        coreTime: document.getElementById('f-core-time').value.trim(),
+                        coreLane: document.getElementById('f-core-lane').value.trim(),
+                        gamesTime: document.getElementById('f-games-time').value.trim(),
+                    };
+
+                    if (idVal) {
+                        const idx = state.athletes.findIndex(a => String(a.id) === idVal);
+                        if (idx > -1) state.athletes[idx] = { ...state.athletes[idx], ...payload };
+                        showToast('Zaktualizowano zawodnika');
+                    } else {
+                        state.athletes.push(makeAthlete(
+                            Date.now(), payload.name, payload.day, payload.age, payload.gender,
+                            payload.coreTime, payload.coreLane, payload.gamesTime
+                        ));
+                        showToast('Dodano zawodnika (0 pkt)');
+                    }
+                    saveState();
+                    resetAthleteForm();
+                    syncAdminUI();
+                    renderApp();
+                });
+
+                document.getElementById('reset-athlete-form-btn').addEventListener('click', resetAthleteForm);
+                document.getElementById('admin-search').addEventListener('input', syncAdminUI);
+
+                document.getElementById('admin-athletes-list').addEventListener('click', (e) => {
+                    const editBtn = e.target.closest('.edit-athlete-btn');
+                    const delBtn = e.target.closest('.del-athlete-btn');
+                    if (editBtn) {
+                        const a = state.athletes.find(x => String(x.id) === editBtn.dataset.editId);
+                        if (!a) return;
+                        document.getElementById('f-id').value = a.id;
+                        document.getElementById('f-name').value = a.name;
+                        document.getElementById('f-day').value = a.day;
+                        document.getElementById('f-age').value = a.age;
+                        document.getElementById('f-gender').value = a.gender;
+                        document.getElementById('f-core-time').value = a.coreTime || '';
+                        document.getElementById('f-core-lane').value = a.coreLane || '';
+                        document.getElementById('f-games-time').value = a.gamesTime || '';
+                        document.getElementById('athlete-form-title').textContent = `Edycja: ${a.name}`;
+                    } else if (delBtn) {
+                        state.athletes = state.athletes.filter(x => String(x.id) !== delBtn.dataset.delId);
+                        saveState();
+                        syncAdminUI();
+                        renderApp();
+                        showToast('Usunięto zawodnika');
+                    }
+                });
+
+                document.getElementById('core-athlete-select').addEventListener('change', loadCoreForm);
+                document.getElementById('save-core-btn').addEventListener('click', () => {
+                    const a = state.athletes.find(x => String(x.id) === document.getElementById('core-athlete-select').value);
+                    if (!a) return;
+                    const toNumOrNull = (id) => {
+                        const v = document.getElementById(id).value.trim();
+                        if (v === '') return null;
+                        const n = Number(v);
+                        return Number.isFinite(n) && n >= 0 ? n : null;
+                    };
+                    a.ski = toNumOrNull('c-ski');
+                    a.slam = toNumOrNull('c-slam');
+                    a.row = toNumOrNull('c-row');
+                    a.sled = toNumOrNull('c-sled');
+                    a.farmer = toNumOrNull('c-farmer');
+                    a.box = toNumOrNull('c-box');
+                    saveState();
+                    renderApp();
+                    showToast(`Zapisano CORE: ${a.name}`);
+                });
+
+                document.getElementById('clear-core-btn').addEventListener('click', () => {
+                    const a = state.athletes.find(x => String(x.id) === document.getElementById('core-athlete-select').value);
+                    if (!a) return;
+                    a.ski = a.slam = a.row = a.sled = a.farmer = a.box = null;
+                    saveState();
+                    loadCoreForm();
+                    renderApp();
+                    showToast(`Wyczyszczono CORE (0 pkt): ${a.name}`);
+                });
+
+                document.getElementById('games-athlete-select').addEventListener('change', loadGamesForm);
+                document.getElementById('save-games-btn').addEventListener('click', () => {
+                    const a = state.athletes.find(x => String(x.id) === document.getElementById('games-athlete-select').value);
+                    if (!a) return;
+                    a.time = document.getElementById('g-time').value.trim();
+                    a.joker = Math.max(0, parseInt(document.getElementById('g-joker').value, 10) || 0);
+                    a.dnf = document.getElementById('g-dnf').checked;
+                    a.p30 = [...document.querySelectorAll('.gp30:checked')].map(cb => cb.value);
+                    a.p60 = [...document.querySelectorAll('.gp60:checked')].map(cb => cb.value);
+                    saveState();
+                    renderApp();
+                    showToast(`Zapisano GAMES: ${a.name}`);
+                });
+
+                document.getElementById('clear-games-btn').addEventListener('click', () => {
+                    const a = state.athletes.find(x => String(x.id) === document.getElementById('games-athlete-select').value);
+                    if (!a) return;
+                    a.time = '';
+                    a.joker = 0;
+                    a.dnf = false;
+                    a.p30 = [];
+                    a.p60 = [];
+                    saveState();
+                    loadGamesForm();
+                    renderApp();
+                    showToast(`Wyczyszczono GAMES (0 pkt): ${a.name}`);
+                });
+
+                document.getElementById('upload-logo-input').addEventListener('change', (e) => {
+                if (file.size > 1.5 * 1024 * 1024) {
+                    showToast('Plik logo jest za duży (max 1.5 MB)');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    state.customLogo = String(reader.result || '');
+                    saveState();
+                    renderBrandLogo();
+                    showToast('Zaktualizowano logo FUSE');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            document.getElementById('reset-logo-btn').addEventListener('click', () => {
+                state.customLogo = '';
+                saveState();
+                renderBrandLogo();
+                showToast('Przywrócono domyślne logo FUSE');
+            });
+
+            document.getElementById('export-json-btn')?.addEventListener('click', () => {
+                    const blob = new Blob([JSON.stringify({ athletes: state.athletes, sponsors: state.sponsors }, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'fuse-prapremiera-v3-zero.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Wyeksportowano JSON');
+                });
+
+                document.getElementById('import-json-input')?.addEventListener('change', (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const parsed = JSON.parse(reader.result);
+                            if (Array.isArray(parsed.athletes)) state.athletes = parsed.athletes;
+                            if (Array.isArray(parsed.sponsors)) state.sponsors = parsed.sponsors;
+                            saveState();
+                            syncAdminUI();
+                            renderSponsors();
+                            renderApp();
+                            showToast('Zaimportowano dane JSON');
+                        } catch {
+                            showToast('Błędny plik JSON');
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                });
+
+                document.getElementById('add-sponsor-btn').addEventListener('click', () => {
+                    state.sponsors.push({ id: Date.now(), label: 'Nowy Partner', url: '' });
+                    saveState();
+                    syncAdminUI();
+                    renderSponsors();
+                });
+
+                document.getElementById('admin-sponsors-list').addEventListener('input', (e) => {
+                    const inp = e.target.closest('.sp-input');
+                    if (!inp) return;
+                    const sp = state.sponsors.find(x => String(x.id) === inp.dataset.spId);
+                    if (sp) {
+                        sp[inp.dataset.spField] = inp.value;
+                        saveState();
+                        renderSponsors();
+                    }
+                });
+
+                document.getElementById('admin-sponsors-list').addEventListener('change', (e) => {
+                    const fileInp = e.target.closest('.sp-file');
+                    if (!fileInp || !fileInp.files?.[0]) return;
+                    const sp = state.sponsors.find(x => String(x.id) === fileInp.dataset.spFile);
+                    if (!sp) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        sp.url = String(reader.result || '');
+                        saveState();
+                        syncAdminUI();
+                        renderSponsors();
+                        showToast('Wgrano logo partnera');
+                    };
+                    reader.readAsDataURL(fileInp.files[0]);
+                });
+            }
+
+            function renderAdminPenalties() {
+                const p30Box = document.getElementById('g-p30-box');
+                const p60Box = document.getElementById('g-p60-box');
+                if (p30Box) {
+                    p30Box.innerHTML = PENALTIES_30.map(p => `
+                        <label class="flex items-center gap-2 bg-fuse-bg border border-fuse-border rounded-lg px-2.5 py-2 cursor-pointer hover:border-zinc-500">
+                            <input type="checkbox" value="${escapeAttr(p.id)}" class="gp30 rounded bg-fuse-card border-fuse-border text-fuse-red focus:ring-0">
+                            <span>${escapeHtml(p.label)}</span>
+                        </label>
+                    `).join('');
+                }
+                if (p60Box) {
+                    p60Box.innerHTML = PENALTIES_60.map(p => `
+                        <label class="flex items-center gap-2 bg-fuse-bg border border-fuse-border rounded-lg px-2.5 py-2 cursor-pointer hover:border-fuse-red/60">
+                            <input type="checkbox" value="${escapeAttr(p.id)}" class="gp60 rounded bg-fuse-card border-fuse-border text-fuse-red focus:ring-0">
+                            <span>${escapeHtml(p.label)}</span>
+                        </label>
+                    `).join('');
+                }
+            }
+
+            function formatSeconds(sec) {
+                return formatSec(sec);
+            }
+
+            function renderSponsors() {
+                renderSponsorsFooter();
+            }
+
+            function renderSchedule() {
+                const container = document.getElementById('schedule-container');
+                if (!container) return;
+                const activeDay = state.day || state.activeDay || 'all';
+                const blocks = SCHEDULE_BLOCKS.filter(b => activeDay === 'all' || b.day === activeDay);
+                container.innerHTML = blocks.map(b => `
+                    <div class="bg-fuse-card/90 rounded-2xl border border-fuse-border p-5 sm:p-6 shadow-2xl space-y-4">
+                        <h3 class="font-display text-2xl font-bold uppercase text-white">${escapeHtml(b.title)}</h3>
+                        <div class="flex flex-wrap gap-2">
+                            ${b.timeline.map(t => `<span class="px-2.5 py-1 rounded-lg bg-fuse-bg border border-fuse-border text-xs text-zinc-300">${escapeHtml(t)}</span>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="rounded-xl border border-fuse-border overflow-hidden">
+                                <div class="px-3 py-2 bg-fuse-surface text-xs font-bold uppercase text-fuse-red">CORE — starty parami</div>
+                                <table class="w-full text-left text-xs text-zinc-200">
+                                    <thead class="bg-fuse-bg text-zinc-400"><tr><th class="p-2">Godz.</th><th class="p-2">Tor 1</th><th class="p-2">Tor 2</th></tr></thead>
+                                    <tbody class="divide-y divide-fuse-border/60">
+                                        ${b.core.map(r => `<tr><td class="p-2 font-mono text-zinc-300">${escapeHtml(r[0])}</td><td class="p-2">${escapeHtml(r[1])}</td><td class="p-2">${escapeHtml(r[2])}</td></tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="rounded-xl border border-fuse-border overflow-hidden">
+                                <div class="px-3 py-2 bg-fuse-surface text-xs font-bold uppercase text-white">GAMES — starty indywidualne</div>
+                                <table class="w-full text-left text-xs text-zinc-200">
+                                    <thead class="bg-fuse-bg text-zinc-400"><tr><th class="p-2">Godz.</th><th class="p-2">Zawodnik</th></tr></thead>
+                                    <tbody class="divide-y divide-fuse-border/60">
+                                        ${b.games.map(r => `<tr><td class="p-2 font-mono text-zinc-300">${escapeHtml(r[0])}</td><td class="p-2">${escapeHtml(r[1])}</td></tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function renderAll() {
+                state.activeTab = state.tab || state.activeTab || 'general';
+                state.activeDay = state.day || state.activeDay || 'all';
+                state.activeAge = state.age || state.activeAge || 'ALL';
+                state.activeGender = state.gender || state.activeGender || 'ALL';
+                state.searchQuery = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+
+                renderAgeFilters();
+                renderSponsorsFooter();
+
+                const lb = document.getElementById('leaderboard-container');
+                const sched = document.getElementById('schedule-container');
+                const rules = document.getElementById('rules-container');
+                const filtersBar = document.getElementById('filters-bar');
+
+                const isSchedule = state.activeTab === 'schedule';
+                const isRules = state.activeTab === 'rules';
+
+                lb.classList.toggle('hidden', isSchedule || isRules);
+                sched.classList.toggle('hidden', !isSchedule);
+                rules.classList.toggle('hidden', !isRules);
+                filtersBar.classList.toggle('hidden', isSchedule || isRules);
+
+                if (isSchedule) {
+                    renderSchedule();
+                    return;
+                }
+                if (isRules) return;
+
+                const dayFiltered = state.athletes.filter(a => state.activeDay === 'all' || a.day === state.activeDay);
+                const ageFiltered = dayFiltered.filter(a => state.activeAge === 'ALL' || a.age === state.activeAge);
+                const genderFiltered = ageFiltered.filter(a => state.activeGender === 'ALL' || a.gender === state.activeGender);
+                const scored = calculateGroupScores(genderFiltered);
+
+                const mapped = scored.map(r => ({
+                    ...r,
+                    ageCategory: r.age,
+                    totalPts: r.ptsTotal,
+                    core: { b1Pts: r.pts01, b2Pts: r.pts02, b3Pts: r.pts03, totalPts: r.ptsCore },
+                    games: { baseSec: r.baseSec, penaltySec: r.penTotal, totalSec: r.totalSec, points: r.ptsGames, dnf: !!r.dnf }
+                }));
+
+                const searched = mapped.filter(r => {
+                    if (!state.searchQuery) return true;
+                    return [r.name, r.coreTime, r.gamesTime, r.age].some(v => String(v || '').toLowerCase().includes(state.searchQuery));
+                });
+
+                searched.sort((a, b) => {
+                    if (state.activeTab === 'core') {
+                        if (b.core.totalPts !== a.core.totalPts) return b.core.totalPts - a.core.totalPts;
+                        return compareByStartTime(a, b, 'coreTime');
+                    }
+                    if (state.activeTab === 'games') {
+                        if (a.games.dnf !== b.games.dnf) return a.games.dnf ? 1 : -1;
+                        if (b.games.points !== a.games.points) return b.games.points - a.games.points;
+                        return compareByStartTime(a, b, 'gamesTime');
+                    }
+                    if (a.games.dnf !== b.games.dnf) return a.games.dnf ? 1 : -1;
+                    if (b.totalPts !== a.totalPts) return b.totalPts - a.totalPts;
+                    return compareByStartTime(a, b, 'coreTime');
+                });
+
+                document.getElementById('active-cat-label').textContent =
+                    `${state.activeAge === 'ALL' ? 'Wszystkie kategorie' : state.activeAge} • ${state.activeGender === 'ALL' ? 'K/Dz & M/Ch' : state.activeGender}`;
+
+                renderTableHead();
+                renderTableBody(searched);
+            }
+
+            function renderApp() {
+                renderAll();
+            }
+
+            function updateClock() {
+                const el = document.getElementById('live-clock');
+                if (el) el.textContent = new Date().toLocaleTimeString('pl-PL', { hour12: false });
+            }
+
+            function init() {
+                loadState();
+                bindEvents();
+                if (IS_TV_MODE) {
+                    document.getElementById('open-admin-btn')?.classList.add('hidden');
+                    document.getElementById('tv-mode-btn')?.classList.add('hidden');
+                    document.getElementById('empty-open-admin')?.classList.add('hidden');
+                }
+                startRtdbSync();
+                if (SYNC_CHANNEL) {
+                    SYNC_CHANNEL.onmessage = (ev) => {
+                        if (ev.data?.type !== 'state' || !ev.data.payload) return;
+                        isApplyingRemote = true;
+                        state.athletes = ev.data.payload.athletes || state.athletes;
+                        state.sponsors = ev.data.payload.sponsors || state.sponsors;
+                        state.customLogo = ev.data.payload.customLogo ?? state.customLogo;
+                        renderBrandLogo();
+                        renderSponsorsFooter();
+                        syncAdminUI();
+                        renderAll();
+                        isApplyingRemote = false;
+                    };
+                }
+                renderBrandLogo();
+                renderAgeFilters();
+                renderAdminPenalties();
+                syncAdminUI();
+                renderAll();
+                updateClock();
+                setInterval(updateClock, 1000);
+                if (window.__FUSE_CLOUD__) {
+                    initCloudSync();
+                } else {
+                    window.addEventListener('fuse-cloud-ready', initCloudSync, { once: true });
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
